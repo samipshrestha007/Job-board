@@ -7,6 +7,7 @@ const notificationSchema = new mongoose.Schema({
   job:      { type: mongoose.Schema.Types.ObjectId, ref: 'Job' },
   message:  { type: String, required: true },
   read:     { type: Boolean, default: false },
+  cv:       { type: String },
   match:    { type: Boolean, default: false }
 }, { timestamps: true });
 

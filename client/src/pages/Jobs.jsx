@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
@@ -6,8 +7,10 @@ import { FaBriefcase, FaBuilding, FaMapMarkerAlt } from 'react-icons/fa';
 export default function Jobs() {
   const [jobs, setJobs] = useState([]);
   const [userPosition, setUserPosition] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
   const [error, setError] = useState('');
+  const [selectedJobId, setSelectedJobId] = useState(null);
+  const [showApplyModal, setShowApplyModal] = useState(false);
+  const [cvFile, setCvFile] = useState(null);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -29,56 +32,58 @@ export default function Jobs() {
       });
   }, []);
 
-  const handleApply = async (jobId) => {
+  const matchesUserPosition = (jobTitle = '') => {
+    return userPosition && jobTitle.toLowerCase().includes(userPosition);
+  };
+
+  const handleApply = (jobId) => {
+    setSelectedJobId(jobId);
+    setShowApplyModal(true);
+  };
+
+  const submitApplication = async () => {
+    if (!cvFile) {
+      alert('Please upload a CV (PDF or JPG)');
+      return;
+    }
+
     const token = localStorage.getItem('token');
     if (!token) {
       alert('You must be logged in to apply');
       return;
     }
+
+    const formData = new FormData();
+    formData.append('cv', cvFile);
+
     try {
-      await axios.post(
-        `/api/jobs/${jobId}/apply`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      alert('Applied successfully!');
+      await axios.post(`/api/jobs/${selectedJobId}/apply`, formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      alert('Applied successfully with CV!');
+      setShowApplyModal(false);
+      setCvFile(null);
     } catch (err) {
       console.error('Apply job error:', err);
       alert(err.response?.data?.error || 'Failed to apply');
     }
   };
 
-  const matchesUserPosition = (jobTitle = '') => {
-    return userPosition && jobTitle.toLowerCase().includes(userPosition);
-  };
-
-  const filteredJobs = jobs.filter(job =>
-    job.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
   return (
     <div className="min-h-screen bg-gray-100 p-6">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl font-bold text-center mb-4">Explore Job Opportunities</h1>
 
-        {/* 🔍 Search Bar */}
-        <div className="flex justify-center mb-6">
-          <input
-            type="text"
-            placeholder="Search by job title..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full max-w-md px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-
         {error ? (
           <p className="text-center text-red-500">{error}</p>
-        ) : filteredJobs.length === 0 ? (
+        ) : jobs.length === 0 ? (
           <p className="text-center text-gray-500">No jobs found.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredJobs.map(job => {
+            {jobs.map(job => {
               const isMatch = matchesUserPosition(job.title);
 
               return (
@@ -119,6 +124,38 @@ export default function Jobs() {
           </div>
         )}
       </div>
+
+      {showApplyModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
+            <h2 className="text-xl font-bold mb-4">Apply to this Job</h2>
+            <p className="mb-4">Do you want to apply? Please upload your CV (PDF or JPG).</p>
+            <input
+              type="file"
+              accept=".pdf,.jpg,.jpeg"
+              onChange={(e) => setCvFile(e.target.files[0])}
+              className="mb-4 w-full border p-2 rounded"
+            />
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setShowApplyModal(false);
+                  setCvFile(null);
+                }}
+                className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={submitApplication}
+                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+              >
+                Upload & Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

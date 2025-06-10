@@ -20,6 +20,8 @@ app.use('/api/auth',authRoutes);
 app.use('/api/jobs',jobRoutes);
 app.use('/api/employees', userRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/uploads', express.static('uploads'));
+
 
 // catch-all 404
 app.use((req, res) => {

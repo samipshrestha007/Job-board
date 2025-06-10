@@ -62,18 +62,20 @@ exports.applyJob = async (req, res) => {
       return res.status(404).json({ error: 'Job or User not found' });
     }
 
-    const isMatch = job.title.trim().toLowerCase() === (seeker.position?.trim().toLowerCase() || '');
+    const cvPath = req.file ? req.file.path : null;
 
+    // Save notification or application record including CV path
     const notification = await Notification.create({
       user: job.poster,
       from: seeker._id,
       type: 'applyJob',
       job: job._id,
       message: `${seeker.name} applied for ${job.title}`,
-      match: isMatch
+      match: job.title.trim().toLowerCase() === (seeker.position?.trim().toLowerCase() || ''),
+      cv: cvPath
     });
 
-    res.status(200).json({ message: 'Applied and notified', notification });
+    res.status(200).json({ message: 'Applied and CV uploaded', notification });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Application failed' });

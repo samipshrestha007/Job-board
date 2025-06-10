@@ -113,6 +113,17 @@ export default function Dashboard() {
 </button>
 
                   <p className="text-gray-800">{notif.message}</p>
+                  {notif.cv && (
+  <a
+    href={`http://localhost:5000/${notif.cv.replace(/\\/g, '/')}`}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="text-blue-600 underline text-sm mt-2 block"
+  >
+    📄 View CV
+  </a>
+)}
+
                   {notif.match && (
                     <p className="text-sm text-green-600 font-semibold mt-2">✅ Job matches desired position</p>
                   )}

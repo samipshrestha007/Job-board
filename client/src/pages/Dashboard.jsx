@@ -9,19 +9,30 @@ export default function Dashboard() {
   const [userRole, setUserRole] = useState('');
   const [userName, setUserName] = useState('');
   const [token, setToken] = useState('');
+  const [showEmployerModal, setShowEmployerModal] = useState(false);
+  const [employerDetails, setEmployerDetails] = useState(null);
 
   useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    if (!storedToken) return;
+    const fetchNotifs = async () => {
+      const storedToken = localStorage.getItem('token');
+      if (!storedToken) return;
 
-    setToken(storedToken);
-    const decoded = jwtDecode(storedToken);
-    setUserRole(decoded.role);
-    setUserName(decoded.name || 'User');
+      setToken(storedToken);
+      const decoded = jwtDecode(storedToken);
+      setUserRole(decoded.role);
+      setUserName(decoded.name || 'User');
 
-    axios.get('/api/notifications', {
-      headers: { Authorization: `Bearer ${storedToken}` }
-    }).then(res => setNotifs(res.data));
+      try {
+        const res = await axios.get('/api/notifications', {
+          headers: { Authorization: `Bearer ${storedToken}` }
+        });
+        setNotifs(res.data);
+      } catch (err) {
+        console.error('Failed to fetch notifications:', err);
+      }
+    };
+
+    fetchNotifs();
   }, []);
 
   const handleDeleteNotification = async (id) => {
@@ -53,10 +64,24 @@ export default function Dashboard() {
     }
   };
 
+  const fetchEmployerDetails = async (employerId) => {
+    try {
+      const res = await axios.get(`/api/users/${employerId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setEmployerDetails(res.data);
+      setShowEmployerModal(true);
+    } catch (err) {
+      alert('Failed to fetch employer details');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-100 p-6">
       <div className="max-w-5xl mx-auto">
-        <h1 className="text-3xl font-bold mb-4">Welcome, <span className="text-blue-600">{userName}</span>!</h1>
+        <h1 className="text-3xl font-bold mb-4">
+          Welcome, <span className="text-blue-600">{userName}</span>!
+        </h1>
 
         <h2 className="text-xl font-semibold mb-4">🔔 Notifications</h2>
         {notifs.length === 0 ? (
@@ -96,6 +121,15 @@ export default function Dashboard() {
                   </div>
                 )}
 
+                {userRole === 'jobseeker' && (
+                  <button
+                    onClick={() => fetchEmployerDetails(notif.from)}
+                    className="mt-3 bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
+                  >
+                  Employer's Details
+                  </button>
+                )}
+
                 <button
                   onClick={() => handleDeleteNotification(notif._id)}
                   className="absolute top-2 right-2 text-red-500 hover:text-red-700"
@@ -125,6 +159,23 @@ export default function Dashboard() {
           </div>
         )}
       </div>
+
+      {showEmployerModal && employerDetails && (
+        <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg shadow-md w-full max-w-sm relative">
+            <h2 className="text-lg font-bold mb-4 text-blue-700">👤 Employer Details</h2>
+            <p><strong>Name:</strong> {employerDetails.name}</p>
+            <p><strong>Email:</strong> {employerDetails.email}</p>
+            <p><strong>Contact:</strong> {employerDetails.contact || 'N/A'}</p>
+            <button
+              onClick={() => setShowEmployerModal(false)}
+              className="mt-4 bg-gray-300 px-4 py-2 rounded hover:bg-gray-400"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -21,6 +21,8 @@ app.use('/api/jobs',jobRoutes);
 app.use('/api/employees', userRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/uploads', express.static('uploads'));
+app.use('/api/users', userRoutes);
+
 
 
 // catch-all 404

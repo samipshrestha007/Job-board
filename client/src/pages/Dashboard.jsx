@@ -16,17 +16,26 @@ export default function Dashboard() {
   const [employerDetails, setEmployerDetails] = useState(null);
 
   useEffect(() => {
-    const storedToken = localStorage.getItem('token');
-    if (!storedToken) return;
+    const fetchNotifs = async () => {
+      const storedToken = localStorage.getItem('token');
+      if (!storedToken) return;
 
-    setToken(storedToken);
-    const decoded = jwtDecode(storedToken);
-    setUserRole(decoded.role);
-    setUserName(decoded.name || 'User');
+      setToken(storedToken);
+      const decoded = jwtDecode(storedToken);
+      setUserRole(decoded.role);
+      setUserName(decoded.name || 'User');
 
-    axios.get('/api/notifications', {
-      headers: { Authorization: `Bearer ${storedToken}` }
-    }).then(res => setNotifs(res.data));
+      try {
+        const res = await axios.get('/api/notifications', {
+          headers: { Authorization: `Bearer ${storedToken}` }
+        });
+        setNotifs(res.data);
+      } catch (err) {
+        console.error('Failed to fetch notifications:', err);
+      }
+    };
+
+    fetchNotifs();
   }, []);
 
   const handleDeleteNotification = async (id) => {
@@ -52,10 +61,24 @@ export default function Dashboard() {
     }
   };
 
+  const fetchEmployerDetails = async (employerId) => {
+    try {
+      const res = await axios.get(`/api/users/${employerId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setEmployerDetails(res.data);
+      setShowEmployerModal(true);
+    } catch (err) {
+      alert('Failed to fetch employer details');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-100 p-6">
       <div className="max-w-5xl mx-auto">
-        <h1 className="text-3xl font-bold mb-4">Welcome, <span className="text-blue-600">{userName}</span>!</h1>
+        <h1 className="text-3xl font-bold mb-4">
+          Welcome, <span className="text-blue-600">{userName}</span>!
+        </h1>
 
         <h2 className="text-xl font-semibold mb-4">🔔 Notifications</h2>
         {notifs.length === 0 ? (
@@ -95,6 +118,15 @@ export default function Dashboard() {
                       Employer's Details
                     </button>
                   </div>
+                )}
+
+                {userRole === 'jobseeker' && (
+                  <button
+                    onClick={() => fetchEmployerDetails(notif.from)}
+                    className="mt-3 bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
+                  >
+                  Employer's Details
+                  </button>
                 )}
 
                 <button

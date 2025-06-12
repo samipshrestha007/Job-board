@@ -94,6 +94,11 @@ exports.getEmployerJobs = async (req, res) => {
 
 exports.deleteJob = async (req, res) => {
   try {
+    const job = await Job.findById(req.params.id);
+    if (!job) return res.status(404).json({ error: 'Job not found' });
+    if (job.poster.toString() !== req.user.id) {
+      return res.status(403).json({ error: 'Not authorized' });
+    }
     await Job.findByIdAndDelete(req.params.id);
     res.status(200).json({ message: 'Job deleted successfully' });
   } catch (err) {
@@ -104,12 +109,17 @@ exports.deleteJob = async (req, res) => {
 
 exports.updateJob = async (req, res) => {
   try {
-    const job = await Job.findByIdAndUpdate(
+    const job = await Job.findById(req.params.id);
+    if (!job) return res.status(404).json({ error: 'Job not found' });
+    if (job.poster.toString() !== req.user.id) {
+      return res.status(403).json({ error: 'Not authorized' });
+    }
+    const updatedJob = await Job.findByIdAndUpdate(
       req.params.id,
       req.body,
       { new: true }
     );
-    res.status(200).json(job);
+    res.status(200).json(updatedJob);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Failed to update job' });

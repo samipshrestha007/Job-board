@@ -1,7 +1,4 @@
 
-// Final Dashboard.jsx with fixed-bottom 'Employer's Details' button layout
-// All cards are equal height, and button is aligned to the bottom
-
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
@@ -16,26 +13,17 @@ export default function Dashboard() {
   const [employerDetails, setEmployerDetails] = useState(null);
 
   useEffect(() => {
-    const fetchNotifs = async () => {
-      const storedToken = localStorage.getItem('token');
-      if (!storedToken) return;
+    const storedToken = localStorage.getItem('token');
+    if (!storedToken) return;
 
-      setToken(storedToken);
-      const decoded = jwtDecode(storedToken);
-      setUserRole(decoded.role);
-      setUserName(decoded.name || 'User');
+    setToken(storedToken);
+    const decoded = jwtDecode(storedToken);
+    setUserRole(decoded.role);
+    setUserName(decoded.name || 'User');
 
-      try {
-        const res = await axios.get('/api/notifications', {
-          headers: { Authorization: `Bearer ${storedToken}` }
-        });
-        setNotifs(res.data);
-      } catch (err) {
-        console.error('Failed to fetch notifications:', err);
-      }
-    };
-
-    fetchNotifs();
+    axios.get('/api/notifications', {
+      headers: { Authorization: `Bearer ${storedToken}` }
+    }).then(res => setNotifs(res.data));
   }, []);
 
   const handleDeleteNotification = async (id) => {
@@ -49,15 +37,21 @@ export default function Dashboard() {
     }
   };
 
-  const fetchEmployerDetails = async (employerId) => {
+  const handleRespondToCV = async (notifId, approved) => {
+    const message = approved
+      ? '✅ Your CV has been approved. We will contact you for confirmation.'
+      : '❌ Your CV has been declined. Thank you for applying.';
+
     try {
-      const res = await axios.get(`/api/users/${employerId}`, {
+      await axios.post(`/api/notifications/respond/${notifId}`, { response: message }, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setEmployerDetails(res.data);
-      setShowEmployerModal(true);
+
+      setNotifs(prev =>
+        prev.map(n => (n._id === notifId ? { ...n, response: message } : n))
+      );
     } catch (err) {
-      alert('Failed to fetch employer details');
+      alert('Failed to send response');
     }
   };
 
@@ -76,9 +70,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-100 p-6">
       <div className="max-w-5xl mx-auto">
-        <h1 className="text-3xl font-bold mb-4">
-          Welcome, <span className="text-blue-600">{userName}</span>!
-        </h1>
+        <h1 className="text-3xl font-bold mb-4">Welcome, <span className="text-blue-600">{userName}</span>!</h1>
 
         <h2 className="text-xl font-semibold mb-4">🔔 Notifications</h2>
         {notifs.length === 0 ? (
@@ -120,13 +112,31 @@ export default function Dashboard() {
                   </div>
                 )}
 
-                {userRole === 'jobseeker' && (
-                  <button
-                    onClick={() => fetchEmployerDetails(notif.from)}
-                    className="mt-3 bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
-                  >
-                  Employer's Details
-                  </button>
+                {userRole === 'employer' && notif.cv && !notif.response && (
+                  <div className="mt-auto pt-4 space-y-2">
+                    <a
+                      href={`http://localhost:5000/${notif.cv.replace(/\\/g, '/')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 underline text-sm block"
+                    >
+                      📄 View CV
+                    </a>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleRespondToCV(notif._id, true)}
+                        className="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        onClick={() => handleRespondToCV(notif._id, false)}
+                        className="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700"
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  </div>
                 )}
 
                 <button

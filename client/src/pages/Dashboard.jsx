@@ -240,7 +240,7 @@ export default function Dashboard() {
                     <p className="text-gray-700 flex items-center gap-2">
                       <FaPhone className="text-blue-500" /> {job.contact}
                     </p>
-                    <p className="text-gray-600 text-xs mb-2">{job.description}</p>
+                    <p className="text-gray-600 text-xs mb-2 break-words line-clamp-2">{job.description}</p>
                     <div className="flex gap-2 mt-auto">
                       <button
                         onClick={() => openEditModal(job)}

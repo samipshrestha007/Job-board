@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt    = require('jsonwebtoken');
 const User   = require('../models/User');
-const { generateVerificationCode, sendVerificationEmail, isEmailConfigured } = require('../utils/emailService');
+const { generateVerificationCode, sendVerificationEmail, isEmailConfigured, sendPasswordResetEmail } = require('../utils/emailService');
 
 // Step 1: Send verification code
 exports.sendVerificationCode = async (req, res) => {
@@ -201,20 +201,115 @@ exports.login = async (req, res) => {
   }
 };
 
-// New: Only check code validity
+// Update checkVerificationCode to handle both verification and reset codes
 exports.checkVerificationCode = async (req, res) => {
-  const { email, verificationCode } = req.body;
+  const { email, verificationCode, type } = req.body;
   try {
-    const user = await User.findOne({
-      email,
-      emailVerificationCode: verificationCode,
-      emailVerificationExpires: { $gt: new Date() }
-    });
+    let user;
+    if (type === 'reset') {
+      user = await User.findOne({
+        email,
+        passwordResetCode: verificationCode,
+        passwordResetExpires: { $gt: new Date() }
+      });
+    } else {
+      user = await User.findOne({
+        email,
+        emailVerificationCode: verificationCode,
+        emailVerificationExpires: { $gt: new Date() }
+      });
+    }
     if (!user) {
       return res.status(400).json({ error: 'Invalid or expired verification code' });
     }
     return res.json({ message: 'Code is valid' });
   } catch (err) {
     return res.status(500).json({ error: 'Server error' });
+  }
+};
+
+// Forgot Password: Send reset code
+exports.forgotPassword = async (req, res) => {
+  const { email } = req.body;
+
+  if (!email) {
+    return res.status(400).json({ error: 'Email is required' });
+  }
+
+  try {
+    // Check if user exists and is verified
+    const user = await User.findOne({ email, isEmailVerified: true });
+    if (!user) {
+      return res.status(404).json({ error: 'No verified account found with this email' });
+    }
+
+    // Generate reset code
+    const resetCode = generateVerificationCode();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    // Store reset code in user document
+    user.passwordResetCode = resetCode;
+    user.passwordResetExpires = expiresAt;
+    await user.save();
+
+    // Send reset email
+    const emailSent = await sendPasswordResetEmail(email, resetCode);
+    
+    if (!emailSent) {
+      return res.status(500).json({ error: 'Failed to send reset email' });
+    }
+
+    // Log if using mock email service
+    if (!isEmailConfigured) {
+      console.log('⚠️  Using mock email service. Check server console for password reset code.');
+    }
+
+    res.json({ 
+      message: 'Password reset code sent to your email',
+      mockMode: !isEmailConfigured 
+    });
+  } catch (err) {
+    console.error('Forgot password error:', err);
+    res.status(500).json({ error: 'Failed to send reset code' });
+  }
+};
+
+// Reset Password: Verify code and update password
+exports.resetPassword = async (req, res) => {
+  const { email, resetCode, newPassword } = req.body;
+
+  if (!email || !resetCode || !newPassword) {
+    return res.status(400).json({ error: 'Email, reset code, and new password are required' });
+  }
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters long' });
+  }
+
+  try {
+    // Find user with valid reset code
+    const user = await User.findOne({ 
+      email, 
+      passwordResetCode: resetCode,
+      passwordResetExpires: { $gt: new Date() }
+    });
+
+    if (!user) {
+      return res.status(400).json({ error: 'Invalid or expired reset code' });
+    }
+
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // Update password and clear reset code
+    user.password = hashedPassword;
+    user.passwordResetCode = undefined;
+    user.passwordResetExpires = undefined;
+    await user.save();
+
+    res.json({ message: 'Password reset successfully' });
+  } catch (err) {
+    console.error('Reset password error:', err);
+    res.status(500).json({ error: 'Failed to reset password' });
   }
 };

@@ -70,6 +70,12 @@ export default function Login() {
             Login
           </button>
 
+          <div className="flex justify-between items-center mt-3 mb-1">
+            <Link to="/forgot-password" className="text-blue-600 hover:text-blue-800 text-sm font-semibold">
+              Forgot password?
+            </Link>
+          </div>
+
           <p className="text-center mt-4 text-sm">
             Don’t have an account? <Link to="/register" className="text-blue-600 font-semibold">Register</Link>
           </p>

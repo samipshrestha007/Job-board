@@ -14,6 +14,7 @@ import Jobs          from './pages/Jobs.jsx';
 import Employees     from './pages/Employees.jsx';
 import Dashboard     from './pages/Dashboard.jsx';
 import PostJob       from './pages/PostJob.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/login"    element={<Login />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route
           path="/jobs"
           element={

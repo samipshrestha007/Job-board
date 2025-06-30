@@ -17,7 +17,9 @@ const userSchema = new mongoose.Schema({
   },
   isEmailVerified: { type: Boolean, default: false },
   emailVerificationCode: { type: String },
-  emailVerificationExpires: { type: Date }
+  emailVerificationExpires: { type: Date },
+  passwordResetCode: { type: String },
+  passwordResetExpires: { type: Date }
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);

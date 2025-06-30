@@ -9,6 +9,10 @@ router.post('/verify-email', authController.verifyEmailAndRegister);
 router.post('/resend-verification', authController.resendVerificationCode);
 router.post('/check-code', authController.checkVerificationCode);
 
+// Forgot password routes
+router.post('/forgot-password', authController.forgotPassword);
+router.post('/reset-password', authController.resetPassword);
+
 // Auth routes
 router.post('/login', authController.login);
 

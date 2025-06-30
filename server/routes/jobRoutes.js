@@ -17,7 +17,7 @@ router.get('/employer/:employerId', protect, getEmployerJobs);
 router.delete('/:id', protect, deleteJob);
 router.get('/', getJobs);
 router.post('/', protect, postJob);
-router.post('/:jobId/apply', protect, upload.single('cv'), applyJob);
+router.post('/:jobId/apply', protect, upload.fields([{ name: 'cv', maxCount: 1 }]), applyJob);
 router.put('/:id', protect, updateJob);
 
 

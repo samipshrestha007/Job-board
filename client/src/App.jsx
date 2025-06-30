@@ -9,6 +9,7 @@ import Footer        from './components/Footer.jsx';
 import Home          from './pages/Home.jsx';
 import Register      from './pages/Register.jsx';
 import Login         from './pages/Login.jsx';
+import VerifyEmail   from './pages/VerifyEmail.jsx';
 import Jobs          from './pages/Jobs.jsx';
 import Employees     from './pages/Employees.jsx';
 import Dashboard     from './pages/Dashboard.jsx';
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/" element={<><Hero/><Home/></>} />
         <Route path="/register" element={<Register />} />
         <Route path="/login"    element={<Login />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
         <Route
           path="/jobs"
           element={

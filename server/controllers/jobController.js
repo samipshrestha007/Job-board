@@ -62,9 +62,10 @@ exports.applyJob = async (req, res) => {
       return res.status(404).json({ error: 'Job or User not found' });
     }
 
-    const cvPath = req.file ? req.file.path : null;
+    const cvPath = req.files && req.files.cv && req.files.cv[0] ? req.files.cv[0].path : null;
+    const coverLetter = req.body.coverLetter;
 
-    // Save notification or application record including CV path
+    // Save notification or application record including CV path and cover letter
     const notification = await Notification.create({
       user: job.poster,
       from: seeker._id,
@@ -72,7 +73,8 @@ exports.applyJob = async (req, res) => {
       job: job._id,
       message: `${seeker.name} applied for ${job.title}`,
       match: job.title.trim().toLowerCase() === (seeker.position?.trim().toLowerCase() || ''),
-      cv: cvPath
+      cv: cvPath,
+      coverLetter: coverLetter || ''
     });
 
     res.status(200).json({ message: 'Applied and CV uploaded', notification });

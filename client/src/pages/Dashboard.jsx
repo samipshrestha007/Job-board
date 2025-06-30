@@ -13,6 +13,8 @@ export default function Dashboard() {
   const [jobs, setJobs] = useState([]);
   const [editJob, setEditJob] = useState(null);
   const [editForm, setEditForm] = useState({ title: '', company: '', location: '', description: '', contact: '', salary: '' });
+  const [showCoverLetterModal, setShowCoverLetterModal] = useState(false);
+  const [coverLetterText, setCoverLetterText] = useState('');
 
   useEffect(() => {
     const storedToken = localStorage.getItem('token');
@@ -119,6 +121,11 @@ export default function Dashboard() {
     } catch (err) {
       alert('Failed to update job');
     }
+  };
+
+  const handleViewCoverLetter = (coverLetter) => {
+    setCoverLetterText(coverLetter);
+    setShowCoverLetterModal(true);
   };
 
   return (
@@ -346,6 +353,23 @@ export default function Dashboard() {
                   Save Changes
                 </button>
               </form>
+            </div>
+          </div>
+        )}
+
+        {showCoverLetterModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-lg relative">
+              <button
+                onClick={() => setShowCoverLetterModal(false)}
+                className="absolute top-2 right-2 text-gray-500 hover:text-gray-800 text-xl"
+              >
+                <FaTimes />
+              </button>
+              <h2 className="text-2xl font-bold mb-4 text-green-700">Cover Letter</h2>
+              <div className="whitespace-pre-line text-gray-800 text-base max-h-96 overflow-y-auto border p-4 rounded">
+                {coverLetterText}
+              </div>
             </div>
           </div>
         )}

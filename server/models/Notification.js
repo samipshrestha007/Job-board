@@ -10,6 +10,7 @@ const notificationSchema = new mongoose.Schema({
   cv:       { type: String },
   match:    { type: Boolean, default: false },
   response: { type: String},
+  coverLetter: { type: String },
 }, { timestamps: true });
 
 module.exports = mongoose.model('Notification', notificationSchema);

@@ -14,7 +14,10 @@ const userSchema = new mongoose.Schema({
     type: Number,
     required: function() { return this.role === 'jobseeker'; },
     min: 0
-  }
+  },
+  isEmailVerified: { type: Boolean, default: false },
+  emailVerificationCode: { type: String },
+  emailVerificationExpires: { type: Date }
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);

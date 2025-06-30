@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
@@ -11,6 +10,7 @@ export default function Jobs() {
   const [selectedJobId, setSelectedJobId] = useState(null);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [cvFile, setCvFile] = useState(null);
+  const [coverLetter, setCoverLetter] = useState('');
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -55,17 +55,19 @@ export default function Jobs() {
 
     const formData = new FormData();
     formData.append('cv', cvFile);
+    formData.append('coverLetter', coverLetter);
 
     try {
-      await axios.post(`/api/jobs/${selectedJobId}/apply`, formData, {
+      await axios.post(`http://localhost:5000/api/jobs/${selectedJobId}/apply`, formData, {
         headers: {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data'
         }
       });
-      alert('Applied successfully with CV!');
+      alert('Applied successfully with CV and cover letter!');
       setShowApplyModal(false);
       setCvFile(null);
+      setCoverLetter('');
     } catch (err) {
       console.error('Apply job error:', err);
       alert(err.response?.data?.error || 'Failed to apply');
@@ -129,18 +131,25 @@ export default function Jobs() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
             <h2 className="text-xl font-bold mb-4">Apply to this Job</h2>
-            <p className="mb-4">Do you want to apply? Please upload your CV (PDF or JPG).</p>
+            <p className="mb-4">Do you want to apply? Please upload your CV (PDF or JPG) and write a cover letter.</p>
             <input
               type="file"
               accept=".pdf,.jpg,.jpeg"
               onChange={(e) => setCvFile(e.target.files[0])}
               className="mb-4 w-full border p-2 rounded"
             />
+            <textarea
+              value={coverLetter}
+              onChange={e => setCoverLetter(e.target.value)}
+              placeholder="Write your cover letter here..."
+              className="mb-4 w-full border p-2 rounded min-h-[100px]"
+            />
             <div className="flex justify-end gap-3">
               <button
                 onClick={() => {
                   setShowApplyModal(false);
                   setCvFile(null);
+                  setCoverLetter('');
                 }}
                 className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
               >

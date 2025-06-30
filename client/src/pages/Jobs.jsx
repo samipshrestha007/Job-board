@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
-import { FaBriefcase, FaBuilding, FaMapMarkerAlt } from 'react-icons/fa';
+import { FaBriefcase, FaBuilding, FaMapMarkerAlt, FaSearch } from 'react-icons/fa';
 
 export default function Jobs() {
   const [jobs, setJobs] = useState([]);
+  const [filteredJobs, setFilteredJobs] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
   const [userPosition, setUserPosition] = useState('');
   const [error, setError] = useState('');
   const [selectedJobId, setSelectedJobId] = useState(null);
@@ -25,12 +27,27 @@ export default function Jobs() {
     }
 
     axios.get('/api/jobs')
-      .then(res => setJobs(res.data))
+      .then(res => {
+        setJobs(res.data);
+        setFilteredJobs(res.data);
+      })
       .catch(err => {
         console.error('Fetch jobs error:', err);
         setError(err.response?.data?.error || 'Failed to load jobs');
       });
   }, []);
+
+  // Filter jobs based on search term
+  useEffect(() => {
+    if (searchTerm.trim() === '') {
+      setFilteredJobs(jobs);
+    } else {
+      const filtered = jobs.filter(job =>
+        job.title.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setFilteredJobs(filtered);
+    }
+  }, [searchTerm, jobs]);
 
   const matchesUserPosition = (jobTitle = '') => {
     return userPosition && jobTitle.toLowerCase().includes(userPosition);
@@ -77,15 +94,50 @@ export default function Jobs() {
   return (
     <div className="min-h-screen bg-gray-100 p-6">
       <div className="max-w-6xl mx-auto">
-        <h1 className="text-3xl font-bold text-center mb-4">Explore Job Opportunities</h1>
+        <h1 className="text-3xl font-bold text-center mb-6">Explore Job Opportunities</h1>
+
+        {/* Search Bar */}
+        <div className="mb-8">
+          <div className="relative max-w-md mx-auto">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <FaSearch className="h-5 w-5 text-gray-400" />
+            </div>
+            <input
+              type="text"
+              placeholder="Search jobs by title..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            />
+          </div>
+          {searchTerm && (
+            <p className="text-center text-sm text-gray-600 mt-2">
+              Found {filteredJobs.length} job{filteredJobs.length !== 1 ? 's' : ''} matching "{searchTerm}"
+            </p>
+          )}
+        </div>
 
         {error ? (
           <p className="text-center text-red-500">{error}</p>
-        ) : jobs.length === 0 ? (
-          <p className="text-center text-gray-500">No jobs found.</p>
+        ) : filteredJobs.length === 0 ? (
+          <div className="text-center">
+            {searchTerm ? (
+              <div>
+                <p className="text-gray-500 mb-2">No jobs found matching "{searchTerm}"</p>
+                <button
+                  onClick={() => setSearchTerm('')}
+                  className="text-blue-600 hover:text-blue-800 underline"
+                >
+                  Clear search and show all jobs
+                </button>
+              </div>
+            ) : (
+              <p className="text-gray-500">No jobs found.</p>
+            )}
+          </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {jobs.map(job => {
+            {filteredJobs.map(job => {
               const isMatch = matchesUserPosition(job.title);
 
               return (

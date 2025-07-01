@@ -82,7 +82,7 @@ export default function NavBar() {
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <Link to="/" className="text-2xl font-bold text-blue-600">
-            JobBoard
+            HireEase
           </Link>
 
           {/* Hamburger menu button */}
